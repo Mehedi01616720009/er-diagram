@@ -1,0 +1,98 @@
+generator client {
+    provider = "prisma-client"
+    output   = "../src/generated/prisma"
+}
+
+datasource db {
+    provider = "postgresql"
+}
+
+// Define enums
+enum UserStatus {
+    Active
+    Deactive
+    Suspend
+}
+
+// Define models
+model Permission {
+    id          String  @id @default(uuid()) @db.Uuid
+    name        String  @unique @db.VarChar(255)
+    label       String  @db.VarChar(255)
+    group       String  @db.VarChar(100)
+    description String? @db.Text
+
+    createdAt DateTime @default(now()) @db.Timestamptz(6)
+    updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+    @@index([group])
+    @@index([createdAt])
+}
+
+model Role {
+    id          String   @id @default(uuid()) @db.Uuid
+    name        String   @unique @db.VarChar(255)
+    description String?  @db.Text
+    isSystem    Boolean  @default(false)
+    permissions String[] @default([])
+
+    createdAt DateTime @default(now()) @db.Timestamptz(6)
+    updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+    userRoles UserRole[]
+
+    @@index([isSystem])
+    @@index([createdAt])
+}
+
+model User {
+    id                String     @id @default(uuid()) @db.Uuid
+    username          String     @unique @db.VarChar(200)
+    email             String     @unique @db.VarChar(200)
+    isVerified        Boolean    @default(false)
+    name              String     @db.VarChar(150)
+    status            UserStatus @default(Active)
+    phoneNumberPrefix String?    @db.VarChar(10)
+    phoneNumber       String?    @db.VarChar(20)
+    address           Json?      @db.JsonB
+    image             String?    @db.Text
+    isDeleted         Boolean    @default(false)
+    createdAt         DateTime   @default(now()) @db.Timestamptz(6)
+    updatedAt         DateTime   @updatedAt @db.Timestamptz(6)
+
+    auths     Auth[]
+    userRoles UserRole[]
+
+    @@index([status])
+    @@index([isVerified])
+    @@index([isDeleted])
+    @@index([createdAt])
+}
+
+model UserRole {
+    id        String   @id @default(uuid()) @db.Uuid
+    userID    String   @unique @db.Uuid
+    roleID    String   @db.Uuid
+    createdAt DateTime @default(now()) @db.Timestamptz(6)
+    updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+    user User @relation(fields: [userID], references: [id], onDelete: Cascade)
+    role Role @relation(fields: [roleID], references: [id], onDelete: Cascade)
+
+    @@index([roleID])
+    @@index([createdAt])
+}
+
+model Auth {
+    id         String   @id @default(uuid()) @db.Uuid
+    userID     String   @db.Uuid
+    ipAddress  String   @db.VarChar(50)
+    deviceInfo String   @db.VarChar(255)
+    createdAt  DateTime @default(now()) @db.Timestamptz(6)
+    updatedAt  DateTime @updatedAt @db.Timestamptz(6)
+
+    user User @relation(fields: [userID], references: [id], onDelete: Cascade)
+
+    @@index([userID])
+    @@index([createdAt])
+}
